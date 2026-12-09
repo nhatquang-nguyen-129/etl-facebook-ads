@@ -72,7 +72,7 @@ select
     clicks,
     spend,
 
-    result,
+    cast(result as int64) as result,
     result_type,
 
     messaging_conversations_started,
