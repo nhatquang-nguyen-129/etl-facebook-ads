@@ -1,6 +1,6 @@
 import sys
 from pathlib import Path
-ROOT_FOLDER_LOCATION = Path(__file__).resolve().parents[2]
+ROOT_FOLDER_LOCATION = Path(__file__).resolve().parents[1]
 sys.path.append(str(ROOT_FOLDER_LOCATION))
 
 import pandas as pd
@@ -12,11 +12,11 @@ def transform_campaign_metadata(
     Transform Facebook Ads campaign metadata
     ---
     Principles:
-        1. Validate input Dataframe
+        1. Validate input DataFrame
         2. Validate required schema columns
         3. Create copy to prevent side effects
         4. Parse structured naming convention
-        5. Enrich Dataframe
+        5. Enrich DataFrame with parsed columns
     ---
     Returns:
         1. pandas.DataFrame:
@@ -52,7 +52,7 @@ def transform_campaign_metadata(
     print(
         "✅ [TRANSFORM] Successfully validated DataFrame for Facebook Ads campaign metadata with "
         f"{df.shape} shape with total column(s) "
-        f"{len(actual_cols)}/{len(required_cols)} total column including "
+        f"{len(actual_cols)}/{len(required_cols)} total column(s) including "
         f"{len(missing_cols)} missing column(s) and "
         f"{len(extra_cols)} extra column(s)."
     )
@@ -61,16 +61,16 @@ def transform_campaign_metadata(
 
         raise ValueError(
             "❌ [TRANSFORM] Failed to transform validated DataFrame for Facebook Ads campaign metadata due to missing required column(s) "
-            f"{sorted(missing_cols)}"
+            f"{sorted(missing_cols)}."
         )
 
     df = df.copy()
-        
+
     df["platform"] = "Facebook"
-    
+
     df = df.assign(
         objective=df["campaign_name"].fillna("").str.split("|").str[0].fillna("unknown"),
-        budget_group=df["campaign_name"].fillna("").str.split("|").str[1].fillna("unknown"),        
+        budget_group=df["campaign_name"].fillna("").str.split("|").str[1].fillna("unknown"),
         region=df["campaign_name"].fillna("").str.split("|").str[2].fillna("unknown"),
         category_level_1=df["campaign_name"].fillna("").str.split("|").str[3].fillna("unknown"),
         optimization=df["campaign_name"].fillna("").str.split("|").str[6].fillna("unknown"),
