@@ -1,7 +1,7 @@
 import os
 import sys
 from pathlib import Path
-ROOT_FOLDER_LOCATION = Path(__file__).resolve().parents[0]
+ROOT_FOLDER_LOCATION = Path(__file__).resolve().parents[1]
 sys.path.append(str(ROOT_FOLDER_LOCATION))
 
 import subprocess
@@ -9,32 +9,34 @@ import subprocess
 def dbt_facebook_ads(
     *,
     google_cloud_project: str,
-    select: str
-):
+    select: str,
+) -> None:
     """
-    DBT Execution for Facebook Ads
+    dbt Execution for Facebook Ads
     ---
     Principles:
-        1. Initialize dbt CLI execution environment
-        2. Construct dbt build command with model selection
-        3. Execute dbt build within project directory context
-        4. Capture subprocess execution status and surface failures
-        5. Finalize execution with success confirmation
+        1. Initialize dbt CLI environment
+        2. Construct dbt build command
+        3. Execute dbt build in project directory
+        4. Surface subprocess failures
+        5. Confirm successful execution
     ---
     Returns:
-        1. None:
+        None
     """
 
     cmd = [
         "dbt",
         "build",
-        "--profiles-dir", ".",
-        "--select", select,
-        "--no-write-json"
+        "--profiles-dir",
+        ".",
+        "--select",
+        select,
+        "--no-write-json",
     ]
 
     print(
-        f"🔄 [DBT] Executing dbt build for Facebook Ads "
+        "🔄 [DBT] Executing dbt build for Facebook Ads "
         f"{select} selector to Google Cloud Project "
         f"{google_cloud_project}..."
     )
@@ -48,7 +50,7 @@ def dbt_facebook_ads(
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
-            bufsize=1
+            bufsize=1,
         )
 
         for line in process.stdout:
@@ -67,13 +69,13 @@ def dbt_facebook_ads(
             )
 
         print(
-            f"✅ [DBT] Successfully executed dbt build for Facebook Ads "
+            "✅ [DBT] Successfully executed dbt build for Facebook Ads "
             f"{select} selector to Google Cloud Project "
             f"{google_cloud_project}."
         )
 
     except Exception as e:
-        
+
         raise RuntimeError(
             "❌ [DBT] Failed to execute dbt build for Facebook Ads "
             f"{select} selector to Google Cloud Project "
