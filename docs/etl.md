@@ -14,11 +14,11 @@
 
 - The extractor initializes Facebook Ads client using `FacebookSession` with `access_token`
 
-- The extractor uses Facebook Marketing API endpoints `AdAccount`, `Campaign`, `AdSet`, `Ad`
+- The extractor uses Facebook Marketing API endpoints `AdAccount`, `Campaign`, `AdSet`, `Ad`, `AdCreative`
 
 - The extractor invokes `.api_get()` for metadata extraction and `.get_insights()` for performance extraction
 
-- The extractor enforces insights extraction using `params = {"level": "campaign" | "adset" | "ad"}`
+- The extractor enforces insights extraction using `params = {"level": "campaign" | "ad"}`
 
 - The extractor applies date filtering using `params = {"time_range": {"since": start_date, "until": end_date}}`
 
@@ -30,17 +30,27 @@
 
 - The extractor normalizes account identifiers by enforcing `act_{account_id}` prefix before API invocation
 
+- The extractor marks HTTP 5xx, throttling codes `1`, `2`, `4`, `17`, `80000`, connection errors and malformed responses (e.g. HTML error pages) as `retryable=True`
+
+- The extractor treats error code `190` (expired or invalid access token) and other API errors as `retryable=False`
+
+- The extractor never prints the original exception and raises with `from None` because the SDK puts `access_token` in the request URL
+
+- The metadata extractor keeps successfully extracted IDs and returns temporary failed IDs through `df.attrs["failed_*_ids"]` and `df.attrs["retryable"]`
+
+- The metadata extractor defers remaining IDs to the next attempt on throttling or after 3 failed IDs, and skips IDs with permanent errors
+
 ---
 
 ## Transform
 
-- The transformer normalizes `account_id`, `campaign_id`, `ad_id` to `STRING` type
+- The transformer converts `impressions`, `clicks` and `spend` to numeric with `pd.to_numeric(..., errors="coerce").fillna(0)`, and `spend` is stored as `INT64` because all accounts use VND
 
-- The transformer enforces numeric schema for `impressions` and `clicks` as `INT64`
+- The transformer resolves `result` and `result_type` from `optimization_goal`: `REACH` and `IMPRESSIONS` use `impressions`, `THRUPLAY` uses `video_thruplay_watched_actions`, `CONVERSATIONS` uses `onsite_conversion.messaging_conversation_started_7d`
 
-- The transformer converts cost into spend by casting to `INT64`
+- The transformer falls back to lead actions then `unknown` with `result = 0` when no mapped action is found
 
-- The transformer enforces floating-point schema for `result`
+- The transformer derives `messaging_conversations_started` and `purchase` from `actions`
 
 - The transformer normalizes date into `UTC` timestamp and floors to daily granularity
 
@@ -50,9 +60,9 @@
 
 - The transformer enriches a constant platform column with value `Facebook`
 
-- The transformer parses `campaign_name` using underscore `|` delimiter to derive structured dimensions
+- The transformer parses `campaign_name` using pipe `|` delimiter to derive structured dimensions
 
-- The transformer parses `adset_name` using underscore `|` delimiter to derive structured dimensions
+- The transformer parses `adset_name` using pipe `|` delimiter to derive structured dimensions
 
 - The transformer fills missing parsed values with `unknown` to preserve schema consistency
 
@@ -64,24 +74,26 @@
 
 - The loader uses primary key(s) defined in `keys=[...]` to overwrite existing matching records
 
-- The loader delegates execution to `internalGoogleBigqueryLoader` for standardized BigQuery operations
+- The loader delegates execution to `InternalGoogleBigqueryLoader` for standardized BigQuery operations
 
 - The loader uses `keys=["date"]` to deduplicate campaign and ad insights records at daily granularity
 
 - The loader applies table partitioning on `partition={"field": "date"}` for campaign and ad insights
 
-- The loader applies table clustering on `cluster=["campaign_id"]` for campaign and insights
+- The loader applies table clustering on `cluster=["campaign_id"]` for campaign insights and `cluster=["ad_id"]` for ad insights
 
 - The loader uses composite primary keys `keys=["account_id", "campaign_id"]` for campaign metadata
 
 - The loader uses composite primary keys `keys=["account_id", "adset_id"]` for adset metadata
 
-- The loader uses composite primary keys `keys=["account_id", "ad_id"]` for ad metadata
+- The loader uses composite primary keys `keys=["account_id", "ad_id"]` for ad metadata and ad creative
 
 - The loader applies table clustering on `cluster=["campaign_id"]` for campaign metadata
 
-- The loader applies table clustering on `cluster=["adset_id"]` for campaign metadata
+- The loader applies table clustering on `cluster=["adset_id"]` for adset metadata
 
-- The loader applies table clustering on `cluster=["ad_id"]` for ad metadata
+- The loader applies table clustering on `cluster=["ad_id"]` for ad metadata and ad creative
 
-- The loader does not apply table partitioning for campaign, adset or ad metadata
+- The loader does not apply table partitioning for campaign, adset, ad metadata or ad creative
+
+- ID columns are stored as `STRING` because the plugin forces columns ending with `_id` to `STRING` when creating tables

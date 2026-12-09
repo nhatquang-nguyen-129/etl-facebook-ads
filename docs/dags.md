@@ -26,9 +26,27 @@
 
 ---
 
+### Orchestration Flow
+
+- `dags_facebook_ads` runs `dags_campaign_insights` and `dags_ad_insights` in parallel with `ThreadPoolExecutor(max_workers=2)`
+
+- Each child DAG runs insights day by day (extract → transform → load) with a 60-second cooldown between dates
+
+- Insights are retried up to 3 attempts with 60 then 90 seconds wait, only when the error has `retryable=True`
+
+- `dags_campaign_insights` then loads campaign metadata from collected `campaign_id` and runs `dbt build --select tag:campaign`
+
+- `dags_ad_insights` then loads ad metadata, ad creative, adset metadata and campaign metadata in that order and runs `dbt build --select tag:ad`
+
+- Metadata is retried up to 3 attempts for temporary failed IDs only; the child DAG stops when no metadata row can be extracted
+
+- A child DAG stops early without running dbt when the whole date range returns no insights
+
+---
+
 ### Secret Management
 
-- `main.py` initializes Google Secret Manager client to resolves required secrets
+- `main.py` initializes Google Secret Manager client to resolve required secrets
 
 - `main.py` retrieves `secret_account_id` from `{COMPANY}_secret_{DEPARTMENT}_facebook_account_id_{ACCOUNT}`
 
@@ -36,7 +54,7 @@
 
 - `main.py` retrieves `secret_token_id` from `{COMPANY}_secret_all_facebook_token_access_user`
 
-- `main.py` retrieves `secret_token_name ` from `projects/{PROJECT}/secrets/{secret_token_id}/versions/latest`
+- `main.py` retrieves `secret_token_name` from `projects/{PROJECT}/secrets/{secret_token_id}/versions/latest`
 
 ---
 
