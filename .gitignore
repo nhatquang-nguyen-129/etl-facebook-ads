@@ -29,3 +29,6 @@ dbt/user.yml
 dbt/.user.yml
 .dbt/user.yml
 .dbt/.user.yml
+# MacOS metadata
+.DS_Store
+**/.DS_Store
