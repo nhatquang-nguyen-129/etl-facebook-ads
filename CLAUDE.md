@@ -372,6 +372,7 @@ auth/                      # Để trống
 docs/                      # Hướng dẫn theo tầng (code là chuẩn khi lệch)
 requirements/base.in       # Dependency ghim ==; base.txt bị gitignore
 Dockerfile                 # Python 3.13 (f-string lồng nháy kép, cần từ 3.12)
+.dockerignore              # Loại venv/, .git/, cache, base.txt, artifact dbt, file bí mật khỏi build context
 cloudbuild.yaml            # Chỉ build và push image, không deploy Job
 ```
 
@@ -526,6 +527,7 @@ Không còn.
 | L09 | Chưa phát hành | Facebook trả trang lỗi HTML lúc trục trặc tạm thời: SDK coi là gọi thành công rồi lỗi khi đọc nội dung, code xếp vào lỗi không retry. DAG con dừng trước metadata và dbt, mart giữ số cũ. Bổ sung cho L07 | Trong các file extract, kiểm tra nhánh retry có bắt lỗi response không phải JSON không; giả lập response HTML với HTTP 200 và 503 | `extract_ad_insights.py`, `extract_campaign_insights.py` thêm `FacebookBadObjectError`, `TypeError` vào nhánh lỗi kết nối, `retryable = True` |
 | L10 | Chưa phát hành | `base.in` không ghim phiên bản, `Dockerfile` chạy `pip-compile` mỗi lần build: image lấy bản mới nhất vào ngày build, có thể tự đổi phiên bản API Facebook (SDK) hoặc lên dbt 2.x (`pip-compile` đã thử kéo dbt 2.0.15) | Mở `requirements/*.in` và `Dockerfile`: thư viện không có `==` và không có file khoá được commit | Ghim `==` 13 thư viện trực tiếp và thêm `dbt-core==1.11.11`, theo đúng bản trong `base.txt` đã kiểm thử; không commit `base.txt`. Thư viện kéo theo vẫn có thể đổi bản trong khoảng cho phép |
 | L11 | Chưa phát hành | `transform_campaign_insights.py` ghi `None` khi không khớp mục tiêu nên cả cột `result` thành số thực, còn cấp ad là số nguyên. Plugin suy schema từ ngày đầu tạo bảng tháng, nên `result` raw campaign lúc `INT64` lúc `FLOAT64`, và kiểu `result` ở mart campaign đổi theo thời gian. Giá trị không sai | So kiểu cột metric giữa các bảng raw cùng loại (`INFORMATION_SCHEMA.COLUMNS`); trong transform tìm `append(value)` mà không thay `None` bằng 0 | Transform campaign ghi `0` / `unknown` ngay như cấp ad; `stg_campaign_insights`, `stg_ad_insights` ép `cast(result as int64)` để mart luôn là `INT64`. Kiểu `result` ở mart campaign có thể đổi từ `FLOAT64` sang `INT64` |
+| L12 | Chưa phát hành | `Dockerfile` chạy `COPY . .` mà không có `.dockerignore`: build bằng `docker build` trên máy chép cả `venv/`, `.git/`, `__pycache__`, `dbt/target`, `requirements/base.txt` và mọi file bí mật bị gitignore (nếu có) vào image. Build context 27.061 mục, image to và có thể chứa bí mật | `Dockerfile` có `COPY . .` mà không có `.dockerignore`; liệt kê file bị gitignore nằm trong thư mục repo trên máy (`git status --ignored`) | Thêm `.dockerignore` dùng chung với `etl_google_ads`. Build context còn 80 mục, vẫn đủ code, `requirements/base.in`, `dbt/` gồm models. Không đổi `Dockerfile` |
 
 ## Sửa trình bày và chính tả (không đổi logic)
 
@@ -543,6 +545,7 @@ Không còn.
 | T10 | Chưa phát hành | Đổi `except:` trống thành `except ValueError:` trong `_infer_df_schema` của `plugins/google_bigquery.py` (thử đổi chuỗi có dấu chấm sang FLOAT64). Trước đó bắt cả `KeyboardInterrupt` và lỗi do bug; kiểu cột suy ra không đổi | Tìm `except:` |
 | T11 | Chưa phát hành | Thêm `requests` vào `requirements/base.in`: 6 file extract import `requests.exceptions` trực tiếp (từ L06) nhưng chỉ có nhờ thư viện khác cài kèm. Không ghim phiên bản | So các `import` thư viện ngoài trong code với `requirements/*.in` |
 | T12 | Chưa phát hành | Đồng bộ `docs/` với code: `dbt.md` sửa `select` thành `tag:campaign`; `auth.md` bỏ dòng lặp và tên repo cũ `pipeline_recon_ads`; `etl.md` sửa `level`, thêm `AdCreative`, sửa mô tả ép kiểu, bổ sung retry, bảo mật token, cách tính `result`, cluster và khoá `ad_creative`; `dags.md` thêm luồng chạy | So từng câu trong `docs/` với code; tìm tên repo khác và tham số không còn tồn tại |
+| T13 | Chưa phát hành | Thêm nhóm `# MacOS metadata` chặn `.DS_Store` vào `.gitignore`. Chưa có `.DS_Store` nào bị git theo dõi | `git ls-files \| grep -i ds_store`; kiểm tra `.gitignore` có chặn `.DS_Store` không |
 
 ## Đã xem xét, không sửa
 
