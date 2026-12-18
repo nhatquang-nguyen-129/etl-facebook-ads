@@ -414,12 +414,12 @@ cloudbuild.yaml            # Chỉ build và push image, không deploy Job
 - **Secret:** `{COMPANY}_secret_{DEPARTMENT}_facebook_account_id_{ACCOUNT}` và `{COMPANY}_secret_all_facebook_token_access_user` (token dùng chung cả công ty), bản `latest`.
 - **Raw:** `{PROJECT}.{COMPANY}_dataset_facebook_api_raw.{COMPANY}_table_facebook_{DEPARTMENT}_{ACCOUNT}_{hậu tố}`. Insights chia **mỗi tháng một bảng** (`m{MM}{YYYY}`), partition ngày theo `date`; metadata một bảng, không partition.
 - **Mart:** `{COMPANY}_dataset_facebook_api_mart.{COMPANY}_table_facebook_all_all_{campaign|creative}_performance`, gộp mọi tài khoản và **dựng lại toàn bộ** mỗi lần chạy.
-- **Múi giờ dữ liệu:** `date_start` là ngày theo múi giờ tài khoản quảng cáo. Raw lưu `date` dạng TIMESTAMP 00:00 UTC, mart đổi về DATE. Không quy đổi sang giờ Việt Nam.
+- **Múi giờ dữ liệu:** `date_start` là ngày theo múi giờ tài khoản quảng cáo. Raw lưu `date` dạng TIMESTAMP 00:00 UTC, mart đổi về DATE. Không quy đổi sang giờ Việt Nam. Múi giờ của từng tài khoản nằm ở cột `time_zone` (lấy từ `AdAccount.timezone_name` trong lời gọi sẵn có, L14), `stg_*_metadata` gán theo tài khoản, mart đặt ngay sau `year`. Không cộng hoặc so số liệu theo ngày giữa các `time_zone` khác nhau. `main.py` tính MODE theo `Asia/Ho_Chi_Minh`: tài khoản khác múi giờ có thể bị lệch ngày ở `today`; giống `etl_google_ads`, để xử lý ở bản sau.
 - **Vùng BigQuery:** `asia-southeast1`.
 
 ## 7. Bảng dữ liệu
 
-UPSERT = DELETE theo khoá rồi `WRITE_APPEND`, không nằm trong một transaction. **Đây là chủ ý, không sửa:** `today` và `last3days` chạy lại thường xuyên nên tự bù số thiếu; `_handle_table_conflict` xử lý riêng 1 key và nhiều key, đang ổn định. Schema raw suy từ DataFrame lúc tạo bảng. **Mọi tài khoản dùng VND** (không có số lẻ) nên `spend` thành INT64 không gây lỗi; nếu thêm tài khoản tiền có số lẻ thì phải ép `spend`, `result` thành `float64` trong transform trước.
+UPSERT = DELETE theo khoá rồi `WRITE_APPEND`, không nằm trong một transaction. **Đây là chủ ý, không sửa:** `today` và `last3days` chạy lại thường xuyên nên tự bù số thiếu; `_handle_table_conflict` xử lý riêng 1 key và nhiều key, đang ổn định. Schema raw suy từ DataFrame lúc tạo bảng. **Kiểu metric cố định (L13):** transform ép `spend` thành `float64`, mọi metric đếm thành `int64`, nên mọi bảng tháng raw có cùng schema; `stg` cast `spend` thành `float64` và các metric đếm thành `int64`, mart có `spend` `FLOAT64` (trước đó `INT64` hoặc `FLOAT64` tuỳ bảng tháng). Đơn vị tiền nằm ở cột `currency` (lấy từ `AdAccount`), `stg` gán theo tài khoản; hiện mọi tài khoản là `VND`. Không cộng `spend` của các `currency` khác nhau.
 
 ### Raw
 
@@ -427,9 +427,9 @@ UPSERT = DELETE theo khoá rồi `WRITE_APPEND`, không nằm trong một transa
 |---|---|---|---|
 | `campaign_m{MM}{YYYY}` | ngày × campaign | `date` | `account_id`, `campaign_id`, `impressions`, `clicks`, `spend`, `result`, `result_type`, `messaging_conversations_started`, `purchase`, `date`, `year`, `month` |
 | `ad_m{MM}{YYYY}` | ngày × ad | `date` | Như trên, thêm `adset_id`, `ad_id` |
-| `campaign_metadata` | campaign | `account_id`, `campaign_id` | `campaign_name`, `status`, `account_name`, `platform`, các cột tách từ tên |
-| `adset_metadata` | adset | `account_id`, `adset_id` | `adset_name`, `campaign_id`, `account_name`, các cột tách từ tên |
-| `ad_metadata` | ad | `account_id`, `ad_id` | `ad_name`, `adset_id`, `campaign_id`, `status`, `account_name` |
+| `campaign_metadata` | campaign | `account_id`, `campaign_id` | `campaign_name`, `status`, `account_name`, `currency`, `time_zone`, `platform`, các cột tách từ tên |
+| `adset_metadata` | adset | `account_id`, `adset_id` | `adset_name`, `campaign_id`, `account_name`, `currency`, `time_zone`, các cột tách từ tên |
+| `ad_metadata` | ad | `account_id`, `ad_id` | `ad_name`, `adset_id`, `campaign_id`, `status`, `account_name`, `currency`, `time_zone` |
 | `ad_creative` | ad | `account_id`, `ad_id` | `creative_id`, `thumbnail_url` |
 
 Metadata chỉ giữ giá trị mới nhất. Cột tách từ tên theo dấu `|` (đếm từ 0, thiếu thì `unknown`):
@@ -446,9 +446,9 @@ Cả hai partition theo `date`.
 | Model | `mart_campaign_insights` | `mart_ad_insights` |
 | Grain | ngày × campaign | ngày × ad |
 | Cluster | `account_id`, `campaign_id` | `account_id`, `ad_id` |
-| Thời gian | `date`, `month` (`YYYY-MM`), `year` | Như bên trái |
+| Thời gian | `date`, `month` (`YYYY-MM`), `year`, `time_zone` | Như bên trái |
 | Định danh | `department`, `account`, `account_id`, `account_name`, `campaign_id`, `campaign_name`, `campaign_status` | `department`, `account`, `account_id`, `campaign_id`, `adset_id`, `ad_id`, `ad_name`, `ad_status`, `thumbnail_url` |
-| Metric | `impressions`, `clicks`, `spend`, `result`, `result_type`, `messaging_conversations_started`, `purchase` | Như bên trái |
+| Metric | `impressions`, `clicks`, `spend` (`FLOAT64`), `currency`, `result`, `result_type`, `messaging_conversations_started`, `purchase` | Như bên trái |
 | Từ tên campaign | `platform`, `objective`, `budget_group`, `region`, `category_level_1`, `optimization`, `track`, `pillar`, `group` | Như bên trái, trừ `optimization` |
 | Từ tên adset | – | `location`, `gender`, `age`, `audience`, `format`, `strategy`, `angle`, `content`, `type` |
 
@@ -466,7 +466,7 @@ Cả hai partition theo `date`.
 
   | Đối tượng | Field |
   |---|---|
-  | Ad account | `name` |
+  | Ad account | `name`, `currency`, `timezone_name` |
   | Campaign | `id`, `name`, `status`, `account_id` |
   | AdSet | `id`, `name`, `campaign_id`, `account_id` |
   | Ad | `id`, `name`, `adset_id`, `campaign_id`, `status`, `account_id`; riêng lượt creative: `creative` |
@@ -495,7 +495,7 @@ Không còn.
 - **ID bài đăng:** chưa lấy `effective_object_story_id` (có trong `AdCreative`). Có cần để SaaS ghép chi phí với bài đăng của `etl-facebook-social` không?
 - **Nhiều tài khoản:** production có bao nhiêu tài khoản, các Job có chạy trùng giờ không? Mọi Job dựng lại cùng bảng mart.
 - **Cột mart:** creative mart không có `campaign_name`, `adset_name`, `account_name`; SaaS có cần không?
-- **Múi giờ:** các tài khoản có cùng múi giờ không?
+- **Múi giờ:** đã lưu `time_zone` lên mart (L14), chưa biết các tài khoản có cùng múi giờ không. Sau khi chạy lại dataset, kiểm tra bằng `select distinct account, time_zone` trên mart; nếu có tài khoản khác `Asia/Ho_Chi_Minh` thì xử lý cách tính MODE. Giá trị `timezone_name` thật (dạng IANA hay không) chưa kiểm chứng bằng API.
 - **`result`:** có cần khớp Ads Manager không (code không đặt attribution)?
 - **Quảng cáo đã xoá / lưu trữ:** insights có trả về đủ không?
 - **`thumbnail_url`:** URL có hết hạn không, có cần lưu ảnh riêng không?
@@ -528,6 +528,8 @@ Không còn.
 | L10 | Chưa phát hành | `base.in` không ghim phiên bản, `Dockerfile` chạy `pip-compile` mỗi lần build: image lấy bản mới nhất vào ngày build, có thể tự đổi phiên bản API Facebook (SDK) hoặc lên dbt 2.x (`pip-compile` đã thử kéo dbt 2.0.15) | Mở `requirements/*.in` và `Dockerfile`: thư viện không có `==` và không có file khoá được commit | Ghim `==` 13 thư viện trực tiếp và thêm `dbt-core==1.11.11`, theo đúng bản trong `base.txt` đã kiểm thử; không commit `base.txt`. Thư viện kéo theo vẫn có thể đổi bản trong khoảng cho phép |
 | L11 | Chưa phát hành | `transform_campaign_insights.py` ghi `None` khi không khớp mục tiêu nên cả cột `result` thành số thực, còn cấp ad là số nguyên. Plugin suy schema từ ngày đầu tạo bảng tháng, nên `result` raw campaign lúc `INT64` lúc `FLOAT64`, và kiểu `result` ở mart campaign đổi theo thời gian. Giá trị không sai | So kiểu cột metric giữa các bảng raw cùng loại (`INFORMATION_SCHEMA.COLUMNS`); trong transform tìm `append(value)` mà không thay `None` bằng 0 | Transform campaign ghi `0` / `unknown` ngay như cấp ad; `stg_campaign_insights`, `stg_ad_insights` ép `cast(result as int64)` để mart luôn là `INT64`. Kiểu `result` ở mart campaign có thể đổi từ `FLOAT64` sang `INT64` |
 | L12 | Chưa phát hành | `Dockerfile` chạy `COPY . .` mà không có `.dockerignore`: build bằng `docker build` trên máy chép cả `venv/`, `.git/`, `__pycache__`, `dbt/target`, `requirements/base.txt` và mọi file bí mật bị gitignore (nếu có) vào image. Build context 27.061 mục, image to và có thể chứa bí mật | `Dockerfile` có `COPY . .` mà không có `.dockerignore`; liệt kê file bị gitignore nằm trong thư mục repo trên máy (`git status --ignored`) | Thêm `.dockerignore` dùng chung với `etl_google_ads`. Build context còn 80 mục, vẫn đủ code, `requirements/base.in`, `dbt/` gồm models. Không đổi `Dockerfile` |
+| L13 | Chưa phát hành | **Kiểu `spend` lệch giữa các bảng tháng và mart không có đơn vị tiền**, đồng bộ với L14 của `etl_tiktok_ads`. Transform chỉ `to_numeric(...).fillna(0)`: một dòng có `spend` lẻ, thiếu hoặc `-` thì cả cột thành `float64`, thiếu `clicks` thì `clicks` thành `float64`; plugin suy schema theo ngày đầu tạo bảng tháng nên kiểu lệch giữa các tháng. `stg` không cast `spend`, nhánh rỗng lại là `NUMERIC`, nên kiểu `spend` ở mart đổi theo dữ liệu | So kiểu cột metric giữa các bảng raw cùng loại (`INFORMATION_SCHEMA.COLUMNS`); tìm transform không ép kiểu cố định sau `to_numeric`; tìm nhánh rỗng của `stg` có kiểu khác nhánh union; tìm mart có tiền mà không có cột đơn vị | Hai file `transform_*_insights.py` ép `spend` thành `float64`, `impressions`, `clicks`, `result`, `messaging_conversations_started`, `purchase` thành `int64` (làm tròn); `stg_*_insights` cast mọi metric ở cả hai nhánh (`spend` `float64`, còn lại `int64`). 3 file `extract_*_metadata.py` thêm `currency` vào lời gọi `AdAccount` sẵn có (không thêm lượt gọi); `stg_campaign_metadata`, `stg_ad_metadata` lấy `max(currency)` theo tài khoản nên dòng cũ cũng có đơn vị sau một lần chạy; `int_*` và hai mart thêm `currency` cạnh `spend`. Đổi kiểu `spend` mart sang `FLOAT64` và thêm cột là thay đổi data contract (người dùng duyệt). Người dùng dựng lại dataset từ đầu nên không `ALTER TABLE`; nếu giữ dataset cũ thì phải thêm cột `currency` vào mọi bảng metadata trước khi deploy, vì plugin xoá theo khoá rồi mới ghi |
+| L14 | Chưa phát hành | `date_start` tính theo múi giờ của từng tài khoản quảng cáo nhưng raw và mart không ghi múi giờ: tài khoản khác múi giờ bị cộng chung theo ngày lệch giờ thực mà không phát hiện được; `main.py` tính MODE theo `Asia/Ho_Chi_Minh` nên `today` có thể hỏi một ngày chưa bắt đầu ở tài khoản khác múi giờ. Đồng bộ với L13 của `etl_google_ads` | Tìm cột ngày lấy theo múi giờ tài khoản (`date_start`, `segments.date`, `stat_time_day`) mà mart không có cột múi giờ đi kèm | Cách làm như `currency` (L13): 3 file `extract_*_metadata.py` thêm `timezone_name` vào lời gọi `AdAccount` sẵn có (không thêm lượt gọi; có trong SDK 25.0.2, giá trị thật chưa kiểm chứng bằng API) và ghi cột `time_zone`; `stg_campaign_metadata`, `stg_ad_metadata` gán `max(time_zone)` theo tài khoản; `int_*` và hai mart đặt `time_zone` ngay sau `year`. Không quy đổi ngày, không đổi cách tính MODE. Thêm cột mart là thay đổi data contract, nên phát hành cùng L13. Bảng metadata đã có phải dựng lại hoặc `ALTER TABLE ... ADD COLUMN time_zone STRING` trước lần chạy đầu (xem lỗi `Cannot add fields` khi chạy L13 trên dataset cũ). Kiểm thử: chạy trọn 2 DAG với API giả, lời gọi `AdAccount` có `name,currency,timezone_name`, metadata có `time_zone`; render Jinja của `stg` với 0 và 2 bảng |
 
 ## Sửa trình bày và chính tả (không đổi logic)
 
