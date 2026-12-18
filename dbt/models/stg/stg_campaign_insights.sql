@@ -35,7 +35,7 @@ select
 
     cast(null as int64)   as impressions,
     cast(null as int64)   as clicks,
-    cast(null as numeric) as spend,
+    cast(null as float64) as spend,
 
     cast(null as int64)   as result,
     cast(null as string)  as result_type,
@@ -64,15 +64,15 @@ select
     account_id,
     campaign_id,
 
-    impressions,
-    clicks,
-    spend,
+    cast(impressions as int64) as impressions,
+    cast(clicks as int64) as clicks,
+    cast(spend as float64) as spend,
 
     cast(result as int64) as result,
     result_type,
 
-    messaging_conversations_started,
-    purchase
+    cast(messaging_conversations_started as int64) as messaging_conversations_started,
+    cast(purchase as int64) as purchase
 
 from `{{ target.project }}.{{ raw_schema }}.{{ table_name }}`
 {% if not loop.last %} union all {% endif %}

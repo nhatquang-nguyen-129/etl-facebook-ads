@@ -9,6 +9,7 @@ select
     date,
     month,
     year,
+    campaign.time_zone,
 
     insights.department,
     insights.account,
@@ -18,6 +19,7 @@ select
     insights.impressions,
     insights.clicks,
     insights.spend,
+    campaign.currency,
 
     insights.result,
     insights.result_type,

@@ -81,7 +81,7 @@ def extract_campaign_metadata(
     try:
 
         print(
-            "🔍 [EXTRACT] Extracting Facebook Ads account_name for account_id "
+            "🔍 [EXTRACT] Extracting Facebook Ads account_name, currency and time_zone for account_id "
             f"{account_id}..."
         )
 
@@ -92,6 +92,8 @@ def extract_campaign_metadata(
 
         account_fields = [
             "name",
+            "currency",
+            "timezone_name",
         ]
 
         account_info = AdAccount(
@@ -101,9 +103,15 @@ def extract_campaign_metadata(
 
         account_name = account_info.get("name")
 
+        currency = account_info.get("currency")
+
+        time_zone = account_info.get("timezone_name")
+
         print(
             "✅ [EXTRACT] Successfully extracted Facebook Ads account_name "
-            f"{account_name} for account_id "
+            f"{account_name} with currency "
+            f"{currency} and time_zone "
+            f"{time_zone} for account_id "
             f"{account_id}."
         )
 
@@ -246,6 +254,8 @@ def extract_campaign_metadata(
                     "status": campaign.get("status"),
                     "account_id": account_id,
                     "account_name": account_name,
+                    "currency": currency,
+                    "time_zone": time_zone,
                 }
             )
 

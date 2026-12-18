@@ -271,11 +271,17 @@ def transform_ad_insights(
         "impressions",
         "clicks",
         "spend",
+        "result",
+        "messaging_conversations_started",
+        "purchase",
     ]:
 
         if col in df.columns:
 
             df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0)
+
+            # Fix metric types so every monthly table has the same schema
+            df[col] = df[col].astype("float64") if col == "spend" else df[col].round().astype("int64")
 
     # Normalize date dimension
     if "date_start" in df.columns:

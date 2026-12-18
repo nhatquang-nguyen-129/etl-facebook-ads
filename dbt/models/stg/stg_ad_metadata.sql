@@ -34,12 +34,28 @@ select
     cast(null as string) as ad_id,
 
     cast(null as string) as ad_name,
+    cast(null as string) as currency,
+    cast(null as string) as time_zone,
     cast(null as string) as status
 
 from (select 1)
 where false
 
 {% else %}
+
+select
+    * except (currency, time_zone),
+
+    -- Currency and time zone belong to the ad account so every ad of the account gets them after one run
+    max(currency) over (
+        partition by department, account, account_id
+    ) as currency,
+
+    max(time_zone) over (
+        partition by department, account, account_id
+    ) as time_zone
+
+from (
 
 {% for table_name in table_names %}
 
@@ -51,11 +67,15 @@ select
     cast(ad_id as string) as ad_id,
 
     cast(ad_name as string) as ad_name,
+    cast(currency as string) as currency,
+    cast(time_zone as string) as time_zone,
     cast(status as string) as status
 
 from `{{ target.project }}.{{ raw_schema }}.{{ table_name }}`
 {% if not loop.last %} union all {% endif %}
 
 {% endfor %}
+
+)
 
 {% endif %}

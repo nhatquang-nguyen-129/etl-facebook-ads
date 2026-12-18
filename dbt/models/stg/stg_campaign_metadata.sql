@@ -35,6 +35,8 @@ select
 
     cast(null as string) as campaign_name,
     cast(null as string) as account_name,
+    cast(null as string) as currency,
+    cast(null as string) as time_zone,
     cast(null as string) as status,
 
     cast(null as string) as platform,
@@ -52,7 +54,18 @@ where false
 
 {% else %}
 
-select *
+select
+    * except (currency, time_zone),
+
+    -- Currency and time zone belong to the ad account so every campaign of the account gets them after one run
+    max(currency) over (
+        partition by department, account, account_id
+    ) as currency,
+
+    max(time_zone) over (
+        partition by department, account, account_id
+    ) as time_zone
+
 from (
 
 {% for table_name in table_names %}
@@ -66,6 +79,8 @@ select
 
     cast(campaign_name as string) as campaign_name,
     cast(account_name as string) as account_name,
+    cast(currency as string) as currency,
+    cast(time_zone as string) as time_zone,
     cast(status as string) as status,
 
     cast(platform as string) as platform,

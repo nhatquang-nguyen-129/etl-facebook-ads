@@ -30,6 +30,10 @@
 
 - The extractor normalizes account identifiers by enforcing `act_{account_id}` prefix before API invocation
 
+- The metadata extractor reads `name`, `currency` and `timezone_name` of the ad account in the same `AdAccount.api_get` call and writes them as `account_name`, `currency` and `time_zone`
+
+- Insights dates follow the time zone of each ad account and are never converted; `time_zone` is stored so dates of accounts in different time zones are not summed or compared together
+
 - The extractor marks HTTP 5xx, throttling codes `1`, `2`, `4`, `17`, `80000`, connection errors and malformed responses (e.g. HTML error pages) as `retryable=True`
 
 - The extractor treats error code `190` (expired or invalid access token) and other API errors as `retryable=False`
@@ -44,7 +48,7 @@
 
 ## Transform
 
-- The transformer converts `impressions`, `clicks` and `spend` to numeric with `pd.to_numeric(..., errors="coerce").fillna(0)`, and `spend` is stored as `INT64` because all accounts use VND
+- The transformer converts `impressions`, `clicks`, `spend`, `result`, `messaging_conversations_started` and `purchase` to numeric with `pd.to_numeric(..., errors="coerce").fillna(0)`, then fixes their types: `spend` as `float64`, every count metric rounded to `int64`, so every monthly table has the same schema
 
 - The transformer resolves `result` and `result_type` from `optimization_goal`: `REACH` and `IMPRESSIONS` use `impressions`, `THRUPLAY` uses `video_thruplay_watched_actions`, `CONVERSATIONS` uses `onsite_conversion.messaging_conversation_started_7d`
 
