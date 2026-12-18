@@ -1,6 +1,6 @@
 import sys
 from pathlib import Path
-ROOT_FOLDER_LOCATION = Path(__file__).resolve().parents[2]
+ROOT_FOLDER_LOCATION = Path(__file__).resolve().parents[1]
 sys.path.append(str(ROOT_FOLDER_LOCATION))
 
 from concurrent.futures import ThreadPoolExecutor
@@ -15,19 +15,19 @@ def dags_facebook_ads(
     start_date: str,
     end_date: str,
     max_workers: int = 2,
-):
+) -> None:
     """
     DAG Orchestration for Facebook Ads
     ---
     Principles:
-        1. Initialize parallel execution with worker pool
-        2. Submit campaign-level and ad-level tasks concurrently
-        3. Monitor task completion using asynchronous future handling
-        4. Capture execution status and task failures
-        5. Finalize DAG execution with total runtime reporting
+        1. Initialize worker pool
+        2. Submit campaign and ad tasks concurrently
+        3. Wait for task completion
+        4. Surface task failures
+        5. Finalize DAG execution
     ---
     Returns:
-        1. None:
+        None
     """
 
     print(
@@ -39,7 +39,7 @@ def dags_facebook_ads(
     )
 
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
-        
+
         futures = [
             executor.submit(
                 fn,
@@ -53,7 +53,7 @@ def dags_facebook_ads(
                 dags_ad_insights,
             ]
         ]
-        
+
         for future in futures:
-        
+
             future.result()

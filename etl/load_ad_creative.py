@@ -1,11 +1,11 @@
 import sys
 from pathlib import Path
-ROOT_FOLDER_LOCATION = Path(__file__).resolve().parents[2]
+ROOT_FOLDER_LOCATION = Path(__file__).resolve().parents[1]
 sys.path.append(str(ROOT_FOLDER_LOCATION))
 
 import pandas as pd
 
-from plugins.google_bigquery import internalGoogleBigqueryLoader
+from plugins.google_bigquery import InternalGoogleBigqueryLoader
 
 def load_ad_creative(
     *,
@@ -17,21 +17,21 @@ def load_ad_creative(
     ---
     Principles:
         1. Validate input DataFrame
-        2. Validate output direction for Google BigQuery
-        3. Set primary key(s) to account_id and ad_id
-        4. Use UPSERT mode with temporary table for deduplication
-        5. Make internalGoogleBigQueryLoader API call
+        2. Validate Google BigQuery direction
+        3. Set account_id and ad_id keys
+        4. Use UPSERT with temporary table
+        5. Call InternalGoogleBigqueryLoader to load
     ---
     Returns:
         None
-    """      
+    """
 
     if df.empty:
-        
+
         print(
             "⚠️ [LOADER] Failed to load Facebook Ads ad creative due to no input DataFrame then loading will be suspended."
         )
-        
+
         return
 
     print(
@@ -39,16 +39,16 @@ def load_ad_creative(
         f"{len(df)} row(s) to Google BigQuery table "
         f"{direction}..."
     )
-    
-    loader = internalGoogleBigqueryLoader()
+
+    loader = InternalGoogleBigqueryLoader()
 
     loader.load(
         df=df,
         direction=direction,
         mode="upsert",
         keys=[
-            "account_id", 
-            "ad_id"
+            "account_id",
+            "ad_id",
         ],
         partition=None,
         cluster=[

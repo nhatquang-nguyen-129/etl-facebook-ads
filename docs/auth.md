@@ -33,7 +33,7 @@ gcloud --version
 gcloud auth login
 ```
 
-- Login and create **Application Default Credentials** (ADC) used by Google BigQueryAirflow/dbt/Terraform or any other Google Cloud client libraries
+- Login and create **Application Default Credentials** (ADC) used by Google BigQuery/Airflow/dbt/Terraform or any other Google Cloud client libraries
 ```bash
 gcloud auth application-default login
 ```
@@ -93,7 +93,7 @@ brew install --cask google-cloud-sdk
 gcloud --version
 ```
 
-- Login and create **Application Default Credentials** (ADC) used by Google BigQueryAirflow/dbt/Terraform or any other Google Cloud client libraries
+- Login and create **Application Default Credentials** (ADC) used by Google BigQuery/Airflow/dbt/Terraform or any other Google Cloud client libraries
 ```bash
 gcloud auth application-default login
 ```
@@ -129,15 +129,13 @@ gcloud auth application-default print-access-token
 
 - Enable **Cloud Run API** for container execution in the target Google Cloud project
 
-- Enable **Cloud Run API** for container execution in the target Google Cloud project
-
 - Enable **Google BigQuery API** for data warehouse access in the target Google Cloud project
 
 ---
 
 ### Enable Service Account
 
-- Create a dedicated Google Cloud Platform's **Service Account** for pipeline_recon_ads
+- Create a dedicated Google Cloud Platform's **Service Account** for etl-facebook-ads
 
 - Grant **Cloud Run Admin permissions** for required IAM Roles
 

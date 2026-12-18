@@ -14,6 +14,7 @@ select
     date,
     month,
     year,
+    time_zone,
 
     department,
     account,
@@ -30,6 +31,7 @@ select
     impressions,
     clicks,
     spend,
+    currency,
 
     result,
     result_type,

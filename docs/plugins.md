@@ -4,7 +4,7 @@
 
 - Provide a standardized internal abstraction layer for writing **pandas.DataFrame** into Google BigQuery
 
-- Stateful loader class responsible designed to be **reusable** across DAGs 
+- Stateful loader class designed to be **reusable** across DAGs
 
 - Support **INSERT** and **UPSERT** conflict handling strategies
 
@@ -74,7 +74,7 @@
 
 - The loader fully supports time partitioning with `PARTITION BY DAY(date)` and clustering configuration
 
-- After dynamically inferring the schema, the loader create new table with `_create_new_table()` if the table does not exist
+- After dynamically inferring the schema, the loader creates new table with `_create_new_table()` if the table does not exist
 
 ---
 
@@ -106,6 +106,6 @@
 
 ### Write DataFrame to Google BigQuery
 
-- The loader calls `load_table_from_dataframe()` with `WRITE_APPEND` composition to upload into Google BigQuery
+- The loader calls `load_table_from_dataframe()` with `WRITE_APPEND` disposition to upload into Google BigQuery
 
 - The loader raises a runtime error immediately if the write operation fails

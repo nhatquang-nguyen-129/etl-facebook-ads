@@ -88,7 +88,7 @@ dbt --version
 ) }}
 ```
 
-- `models/int` is the intermediate layer with the responsibilty to combine staging models then join with dimensions and materialized as `ephemeral` with example:
+- `models/int` is the intermediate layer with the responsibility to combine staging models then join with dimensions and materialized as `ephemeral` with example:
 ```bash
 {{ config(
     materialized='ephemeral',
@@ -118,7 +118,7 @@ dbt --version
 
 ### Manual Deployment for Windows
 
-- Complie only with no execution
+- Compile only with no execution
 ```bash
 dbt compile
 ```
@@ -158,7 +158,7 @@ dbt build `
 
 ### Manual Deployment for MacOS
 
-- Complie only with no execution
+- Compile only with no execution
 ```bash
 dbt compile
 ```
@@ -191,7 +191,7 @@ export ACCOUNT="your-account"
 dbt build \
   --project-dir dbt \
   --profiles-dir dbt \
-  --select tag:campaign
+  --select tag:ad
 ```
 
 ---
@@ -202,6 +202,6 @@ dbt build \
 ```bash
 dbt_facebook_ads(
     google_cloud_project=PROJECT,
-    select="campaign",
+    select="tag:campaign",
 )
 ```

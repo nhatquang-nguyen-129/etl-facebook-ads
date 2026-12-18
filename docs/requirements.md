@@ -85,6 +85,10 @@ which python
 
 - Edit `base.in` to change dependencies instead `.txt` files manually to avoid conflict
 
+- Pin every direct dependency in `base.in` with `==` (plus `dbt-core`) because `Dockerfile` recompiles `base.txt` on every build; transitive dependencies may still move within the ranges allowed by pinned packages
+
+- To upgrade a library, change its pin in `base.in`, recompile and test locally before building a new image
+
 - Install `pip-tools` with pip
 ```bash
 pip install pip-tools
